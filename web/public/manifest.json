@@ -1,0 +1,16 @@
+{
+  "name": "Market Dashboard",
+  "short_name": "Markets",
+  "description": "ETF factor, sector and size performance dashboard",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0c0c14",
+  "theme_color": "#0c0c14",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
