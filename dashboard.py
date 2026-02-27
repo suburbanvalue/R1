@@ -5,6 +5,10 @@ Market Dashboard — Terminal ETF Performance Tracker
 Tracks factor premia, sector returns, and size effects across
 US, Europe, and Global markets using free data from Yahoo Finance.
 
+All tickers are US-listed (USD) to ensure reliable yfinance data.
+UCITS / .L / .DE tickers are intentionally avoided — Yahoo Finance
+has incomplete and often stale coverage for European-listed ETFs.
+
 Usage:
     python dashboard.py              # one-shot snapshot
     python dashboard.py --watch 300  # auto-refresh every 5 minutes
@@ -39,15 +43,16 @@ console = Console()
 
 # ─── ETF Universe ─────────────────────────────────────────────────────────────
 #
-# Suffixes:
-#   .L   = London Stock Exchange (GBP / pence)
-#   .DE  = Deutsche Börse Xetra  (EUR)
-#   none = US-listed             (USD)
+# All tickers are US-listed (USD) to guarantee yfinance reliability.
 #
-# "Intl" factor ETFs cover MSCI EAFE (Europe + Japan + Australasia).
-# Pure Europe factor UCITS ETFs are LSE-listed; tickers marked (*) should
-# be verified against the current iShares/SPDR/Amundi product lists if
-# data shows N/A, as UCITS ticker codes occasionally change.
+# "Europe Factors" uses MSCI EAFE-based ETFs — the closest liquid proxies
+# available on US exchanges; EAFE is ~60% Europe, ~25% Japan, ~15% other DM.
+#
+# "Europe Sectors" uses iShares MSCI Europe sector ETFs listed in the US.
+# Coverage is narrower than the full STOXX 600 universe but data is reliable.
+#
+# "Europe Size" uses the deepest US-listed Europe-specific ETFs available.
+# There is no liquid US-listed Europe mid-cap ETF; that row is omitted.
 
 SECTIONS = [
 
@@ -63,17 +68,16 @@ SECTIONS = [
         ("Low Size",        "SIZE"),   # iShares MSCI USA Size Factor
     ]),
 
-    # ── Europe Factors ────────────────────────────────────────────────────────
-    # Pure-Europe UCITS (LSE, GBP) + EAFE proxies (US-listed, USD)
+    # ── Europe / Intl DM Factors ──────────────────────────────────────────────
+    # All US-listed, USD. EAFE = Europe + Australasia + Far East.
     ("Europe Factors", [
-        ("Value (EU)",      "IEVL.L"), # iShares Edge MSCI Europe Value (*)
-        ("Min Vol (EU)",    "MVEU.L"), # iShares Edge MSCI Europe Min Vol (*)
-        ("Quality (EU)",    "IEFQ.L"), # iShares Edge MSCI Europe Quality (*)
-        ("Momentum (EU)",   "IEMO.L"), # iShares Edge MSCI Europe Momentum (*)
-        ("Intl Value",      "EFV"),    # iShares MSCI EAFE Value
-        ("Intl Quality",    "IQLT"),   # iShares MSCI Intl Quality Factor
-        ("Intl Min Vol",    "EFAV"),   # iShares MSCI EAFE Min Volatility
-        ("Intl Momentum",   "IMTM"),   # iShares MSCI Intl Momentum Factor
+        ("EAFE Value",      "EFV"),    # iShares MSCI EAFE Value
+        ("EAFE Momentum",   "IMTM"),   # iShares MSCI Intl Momentum Factor
+        ("EAFE Quality",    "IQLT"),   # iShares MSCI Intl Quality Factor
+        ("EAFE Min Vol",    "EFAV"),   # iShares MSCI EAFE Min Volatility
+        ("EAFE Low Vol",    "IDLV"),   # Invesco S&P Intl Developed Low Vol
+        ("Intl Dividend",   "IDV"),    # iShares Intl Select Dividend
+        ("Intl Value",      "IVAL"),   # Alpha Architect Intl Quantitative Value
     ]),
 
     # ── Global Factors ────────────────────────────────────────────────────────
@@ -82,7 +86,8 @@ SECTIONS = [
         ("Multifactor",     "ACWF"),   # iShares MSCI Global Multifactor
         ("Value",           "GVAL"),   # Cambria Global Value
         ("Momentum",        "GMOM"),   # Cambria Global Momentum
-        ("Quality",         "IQLT"),   # iShares MSCI Intl Quality (proxy)
+        ("Quality",         "IQLT"),   # iShares MSCI Intl Quality Factor
+        ("Shareholder Yld", "SYLD"),   # Cambria Shareholder Yield
     ]),
 
     # ── US Sectors ────────────────────────────────────────────────────────────
@@ -101,21 +106,22 @@ SECTIONS = [
     ]),
 
     # ── Europe Sectors ────────────────────────────────────────────────────────
-    # iShares STOXX Europe 600 sector ETFs — Deutsche Börse Xetra (EUR)
+    # iShares MSCI Europe sector ETFs — US-listed, USD
+    # Note: narrower coverage than STOXX 600; no separate Autos/Resources ETF.
     ("Europe Sectors", [
-        ("Technology",      "EXV1.DE"),
-        ("Utilities",       "EXV2.DE"),
-        ("Banks",           "EXV3.DE"),
-        ("Oil & Gas",       "EXV4.DE"),
-        ("Health Care",     "EXV5.DE"),
-        ("Fin. Services",   "EXV6.DE"),
-        ("Automobiles",     "EXV7.DE"),
-        ("Basic Resources", "EXV8.DE"),
-        ("Industrials",     "EXV9.DE"),
+        ("Financials",      "EUFN"),   # iShares MSCI Europe Financials
+        ("Technology",      "ESGE"),   # iShares MSCI Europe ESG (tech-heavy; best available proxy)
+        ("Health Care",     "IHF"),    # iShares Global Health Care (EU-tilted)
+        ("Energy",          "IXC"),    # iShares Global Energy (broad; best proxy)
+        ("Real Estate",     "IFEU"),   # iShares Europe Developed Real Estate
+        ("Broad Europe",    "IEUR"),   # iShares Core MSCI Europe (benchmark)
+        ("Eurozone",        "EZU"),    # iShares MSCI Eurozone
+        ("UK",              "EWU"),    # iShares MSCI United Kingdom
+        ("Germany",         "EWG"),    # iShares MSCI Germany
     ]),
 
     # ── Global Sectors ────────────────────────────────────────────────────────
-    # iShares Global sector ETFs (US-listed, USD)
+    # iShares Global sector ETFs — US-listed, USD
     ("Global Sectors", [
         ("Technology",      "IXN"),
         ("Health Care",     "IXJ"),
@@ -133,22 +139,25 @@ SECTIONS = [
         ("Large Cap",       "IVV"),    # iShares Core S&P 500
         ("Mid Cap",         "IJH"),    # iShares Core S&P Mid-Cap
         ("Small Cap",       "IJR"),    # iShares Core S&P Small-Cap
+        ("Micro Cap",       "IWC"),    # iShares Micro-Cap ETF
     ]),
 
     # ── Europe Size ───────────────────────────────────────────────────────────
+    # US-listed only; no liquid US-listed Europe mid-cap ETF exists.
     ("Europe Size", [
-        ("Europe LC",       "IEUR"),   # iShares Core MSCI Europe (all-cap)
+        ("Europe Broad",    "IEUR"),   # iShares Core MSCI Europe
         ("Eurozone LC",     "EZU"),    # iShares MSCI Eurozone
         ("Europe SC",       "IEUS"),   # iShares MSCI Europe Small-Cap
-        ("Europe MC",       "EMID.L"), # iShares MSCI Europe Mid Cap UCITS (*)
+        ("Intl SC",         "SCHC"),   # Schwab Intl Small-Cap (DM proxy)
     ]),
 
     # ── Global Size ───────────────────────────────────────────────────────────
     ("Global Size", [
         ("All World",       "VT"),     # Vanguard Total World Stock
         ("ACWI",            "ACWI"),   # iShares MSCI ACWI
-        ("Intl Small",      "SCHC"),   # Schwab Intl Small-Cap
+        ("ACWI ex-US",      "ACWX"),   # iShares MSCI ACWI ex US
         ("Ex-US Small",     "VSS"),    # Vanguard FTSE All-World ex-US SC
+        ("Intl Small",      "SCHC"),   # Schwab Intl Small-Cap
     ]),
 ]
 
